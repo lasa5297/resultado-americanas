@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Resultado Americanas</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", Arial, sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(160deg, #ff1a1a, #cc0000, #990000);
+    animation: bgMove 8s infinite alternate;
+}
+
+@keyframes bgMove {
+    0% { background-position: left; }
+    100% { background-position: right; }
+}
+
+.container {
+    max-width: 520px;
+    margin: 30px auto;
+    background: linear-gradient(180deg, #ffffff, #fff5f5);
+    border-radius: 20px;
+    padding: 26px 24px 24px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+    animation: slideUp 0.9s ease;
+}
+
+@keyframes slideUp {
+    from { opacity: 0; transform: translateY(40px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+h1 {
+    text-align: center;
+    color: #cc0000;
+    margin-bottom: 22px;
+}
+
+label {
+    display: block;
+    margin-top: 14px;
+    font-weight: bold;
+    color: #990000;
+}
+
+input, select {
+    width: 100%;
+    padding: 12px;
+    margin-top: 6px;
+    border-radius: 10px;
+    border: 1px solid #ddd;
+    font-size: 16px;
+    transition: 0.3s;
+}
+
+input:focus, select:focus {
+    outline: none;
+    border-color: #ff0000;
+    box-shadow: 0 0 10px rgba(255,0,0,0.35);
+    transform: scale(1.02);
+}
+
+button {
+    width: 100%;
+    margin-top: 26px;
+    padding: 15px;
+    font-size: 18px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #ff0000, #b30000);
+    color: #fff;
+    cursor: pointer;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(255,0,0,0.6); }
+    70% { box-shadow: 0 0 0 15px rgba(255,0,0,0); }
+    100% { box-shadow: 0 0 0 0 rgba(255,0,0,0); }
+}
+
+button:hover {
+    transform: scale(1.03);
+}
+
+.hidden { display: none; }
+
+/* LOADING */
+.loading {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(160deg, #ffffff, #ffe6e6);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    z-index: 999;
+}
+
+.spinner {
+    width: 70px;
+    height: 70px;
+    border: 7px solid #eee;
+    border-top: 7px solid #ff0000;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    100% { transform: rotate(360deg); }
+}
+
+.bar {
+    width: 220px;
+    height: 8px;
+    background: #ddd;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-top: 22px;
+}
+
+.bar span {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, #ff0000, #ff8080);
+    animation: load 2.2s forwards;
+}
+
+@keyframes load {
+    to { width: 100%; }
+}
+
+.loading p {
+    margin-top: 20px;
+    font-size: 18px;
+    color: #990000;
+    text-align: center;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>📊 Resultado Diário</h1>
+
+<label>💰 Venda Orçada</label>
+<input type="text" id="orcado" placeholder="Ex: 18769">
+
+<label>💵 Venda Real</label>
+<input type="text" id="real" placeholder="Ex: 16359">
+
+<label>📈 GE (%)</label>
+<input type="text" id="ge" placeholder="Ex: 36,4">
+
+<label>📉 RF (%)</label>
+<input type="text" id="rf" placeholder="Ex: 00">
+
+<label>⚡ ATG Pix (%)</label>
+<input type="text" id="pix" placeholder="Ex: 32,9">
+
+<label>📲 Enviar para</label>
+<select id="contato" onchange="outroContato()">
+    <option value="">Selecione</option>
+    <option value="558592017448">Brena</option>
+    <option value="558581099882">João</option>
+    <option value="558597834517">Álvaro</option>
+    <option value="558596545093">Renato</option>
+    <option value="outro">➕ Outro usuário</option>
+</select>
+
+<div id="novoContato" class="hidden">
+    <label>📞 Número WhatsApp</label>
+    <input type="text" id="numeroNovo" placeholder="5585999999999">
+</div>
+
+<button onclick="enviar()">🚀 Enviar Resultado no WhatsApp</button>
+
+</div>
+
+<div class="loading" id="loading">
+    <div class="spinner"></div>
+    <div class="bar"><span></span></div>
+    <p>⏳ Aguarde...<br>📊 Gerando resultado<br>📲 Abrindo WhatsApp</p>
+</div>
+
+<script>
+function saudacao() {
+    const h = new Date().getHours();
+    if (h < 12) return "Bom Dia";
+    if (h < 18) return "Boa Tarde";
+    return "Boa Noite";
+}
+
+function dataAtual() {
+    return new Date().toLocaleDateString("pt-BR");
+}
+
+function formatarInteiro(v) {
+    return v.replace(/\D/g, "").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+["orcado","real"].forEach(id => {
+    document.getElementById(id).addEventListener("input", e => {
+        e.target.value = formatarInteiro(e.target.value);
+    });
+});
+
+/* ATG SEM ARREDONDAMENTO */
+function calcularAtg(o, r) {
+    const orc = parseFloat(o.replace(/\./g,""));
+    const rea = parseFloat(r.replace(/\./g,""));
+    if (!orc || !rea) return "0%";
+
+    const atg = (rea * 100) / orc;
+    const atgCortado = Math.floor(atg * 10) / 10;
+
+    return atgCortado.toString().replace(".", ",") + "%";
+}
+
+function outroContato() {
+    document.getElementById("novoContato").classList.toggle(
+        "hidden",
+        document.getElementById("contato").value !== "outro"
+    );
+}
+
+function enviar() {
+    const orcado = document.getElementById("orcado").value;
+    const real = document.getElementById("real").value;
+
+    if (!orcado || !real) {
+        alert("⚠️ Preencha Venda Orçada e Venda Real.");
+        return;
+    }
+
+    let numero = document.getElementById("contato").value;
+    if (numero === "outro") numero = document.getElementById("numeroNovo").value;
+    if (!numero) {
+        alert("⚠️ Selecione um contato.");
+        return;
+    }
+
+    const msg =
+`*${saudacao()}*
+_${dataAtual()}_
+Venda Orç: R$ ${orcado}
+Venda Real: R$ ${real}
+Atg: ${calcularAtg(orcado, real)}
+Ge: ${document.getElementById("ge").value}%
+RF: ${document.getElementById("rf").value}%
+Atg Pix: ${document.getElementById("pix").value}%`;
+
+    document.getElementById("loading").style.display = "flex";
+
+    setTimeout(() => {
+        window.open(`https://wa.me/${numero}?text=${encodeURIComponent(msg)}`, "_blank");
+        document.getElementById("loading").style.display = "none";
+    }, 2300);
+}
+</script>
+
+</body>
+</html>
